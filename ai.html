@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neurox AI – Advanced Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --color-primary: #6366F1;
+      --color-accent: #818CF8;
+      --color-danger: #EF4444;
+      --color-success: #10B981;
+      --color-bg: #0F172A;
+      --color-surface: #1E293B;
+      --color-surface-light: #334155;
+      --color-text: #E5E7EB;
+      --color-text-muted: #CBD5E1;
+      --radius: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0F172A 0%, #1a1f3a 50%, #0d0f1f 100%);
+      color: var(--color-text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* MODAL */
+    .auth-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(8px);
+      padding: 1rem;
+    }
+
+    .auth-modal.active {
+      display: flex;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .auth-container {
+      background: linear-gradient(135deg, var(--color-surface) 0%, rgba(30, 41, 59, 0.8) 100%);
+      padding: 2.5rem;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 450px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      position: relative;
+      animation: slideUp 0.4s ease-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--color-text);
+      font-size: 1.5rem;
+      cursor: pointer;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .close-modal:hover {
+      background: rgba(99, 102, 241, 0.3);
+      color: var(--color-primary);
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .auth-header h2 {
+      color: var(--color-primary);
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .auth-header p {
+      color: var(--color-text-muted);
+      font-size: 0.95rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.6rem;
+      color: var(--color-text);
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(99, 102, 241, 0.3);
+      border-radius: 10px;
+      color: var(--color-text);
+      font-size: 0.95rem;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder {
+      color: rgba(203, 213, 225, 0.5);
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      background: rgba(99, 102, 241, 0.12);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    .password-toggle {
+      position: relative;
+    }
+
+    .password-toggle .toggle-btn {
+      position: absolute;
+      right: 1rem;
+      top: 2.65rem;
+      background: none;
+      border: none;
+      color: var(--color-text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: color 0.3s ease;
+    }
+
+    .password-toggle .toggle-btn:hover {
+      color: var(--color-primary);
+    }
+
+    .error-message {
+      color: var(--color-danger);
+      font-size: 0.85rem;
+      margin-top: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .success-message {
+      color: var(--color-success);
+      font-size: 0.85rem;
+      margin-top: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-auth {
+      width: 100%;
+      padding: 0.95rem;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 1rem;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .btn-auth:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-auth:active {
+      transform: translateY(0);
+    }
+
+    .toggle-auth {
+      text-align: center;
+      margin-top: 1.5rem;
+      color: var(--color-text-muted);
+      font-size: 0.95rem;
+    }
+
+    .toggle-auth a {
+      color: var(--color-primary);
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .toggle-auth a:hover {
+      color: var(--color-accent);
+    }
+
+    /* MAIN LAYOUT */
+    .main-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      padding: 5rem 3rem;
+      max-width: 1400px;
+      margin: auto;
+    }
+
+    .left-content h1 {
+      font-size: 4rem;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1.5rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .left-content p {
+      font-size: 1.125rem;
+      color: var(--color-text-muted);
+      margin-bottom: 2.5rem;
+      line-height: 1.8;
+    }
+
+    .buttons-group {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-secondary {
+      padding: 1.1rem 2.5rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 1rem;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: white;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--color-primary);
+      border: 2px solid var(--color-primary);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(99, 102, 241, 0.15);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2);
+    }
+
+    .right-content {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .features-card {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(129, 140, 248, 0.08) 100%);
+      padding: 3rem 2.5rem;
+      border-radius: var(--radius);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      text-align: center;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .features-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 25px 60px rgba(99, 102, 241, 0.25);
+      border-color: rgba(99, 102, 241, 0.5);
+    }
+
+    .feature-icon {
+      font-size: 5rem;
+      margin-bottom: 1.5rem;
+      display: inline-block;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .features-card h3 {
+      font-size: 1.6rem;
+      margin-bottom: 0.8rem;
+      color: var(--color-primary);
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+    }
+
+    .features-card p {
+      color: var(--color-text-muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    /* FEATURES SECTION */
+    .features-section {
+      padding: 6rem 3rem;
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.08) 0%, transparent 100%);
+    }
+
+    .section-title {
+      text-align: center;
+      margin-bottom: 4rem;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .section-title h2 {
+      font-size: 2.5rem;
+      color: var(--color-primary);
+      margin-bottom: 1rem;
+      font-weight: 800;
+    }
+
+    .section-title p {
+      color: var(--color-text-muted);
+      font-size: 1.1rem;
+    }
+
+    .features-grid {
+      max-width: 1200px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2.5rem;
+    }
+
+    .feature-item {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.6) 100%);
+      padding: 2.5rem;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .feature-item:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 20px 50px rgba(99, 102, 241, 0.25);
+      border-color: rgba(99, 102, 241, 0.5);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(30, 41, 59, 0.8) 100%);
+    }
+
+    .feature-item-icon {
+      font-size: 4rem;
+      margin-bottom: 1.5rem;
+      display: inline-block;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .feature-item h3 {
+      font-size: 1.4rem;
+      color: var(--color-primary);
+      margin-bottom: 0.8rem;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+    }
+
+    .feature-item p {
+      color: var(--color-text-muted);
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    /* FOOTER */
+    footer {
+      padding: 3rem 2rem;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.5);
+      color: #94A3B8;
+      border-top: 1px solid rgba(99, 102, 241, 0.2);
+    }
+
+    footer p {
+      font-size: 0.95rem;
+    }
+
+    /* RESPONSIVE */
+    @media(max-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1fr;
+        padding: 3rem 2rem;
+        gap: 2rem;
+      }
+
+      .left-content h1 {
+        font-size: 3rem;
+      }
+    }
+
+    @media(max-width: 768px) {
+      .left-content h1 {
+        font-size: 2.2rem;
+      }
+
+      .left-content p {
+        font-size: 1rem;
+      }
+
+      .buttons-group {
+        flex-direction: column;
+      }
+
+      .btn-primary, .btn-secondary {
+        width: 100%;
+      }
+
+      .auth-container {
+        padding: 2rem;
+        width: 95%;
+        max-width: 100%;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .features-section {
+        padding: 3rem 1.5rem;
+      }
+
+      .section-title h2 {
+        font-size: 1.8rem;
+      }
+
+      .main-container {
+        padding: 2rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH MODAL -->
+  <div class="auth-modal" id="authModal">
+    <div class="auth-container">
+      <button class="close-modal" onclick="closeAuthModal()">&times;</button>
+      
+      <!-- SIGN IN FORM -->
+      <div id="signInForm">
+        <div class="auth-header">
+          <h2>🔐 Kirish</h2>
+          <p>Akkauntingizga xush kelibsiz</p>
+        </div>
+
+        <div class="form-group">
+          <label>📧 Email</label>
+          <input type="email" id="emailSignIn" placeholder="your@email.com">
+          <div class="error-message" id="emailSignInError"></div>
+        </div>
+
+        <div class="form-group password-toggle">
+          <label>🔒 Parol</label>
+          <input type="password" id="passwordSignIn" placeholder="Parolingizni kiriting">
+          <button type="button" class="toggle-btn" onclick="togglePassword('passwordSignIn')">
+            <i class="fas fa-eye"></i>
+          </button>
+          <div class="error-message" id="passwordSignInError"></div>
+        </div>
+
+        <button class="btn-auth" onclick="handleSignIn()">Kirish</button>
+
+        <div class="toggle-auth">
+          Akkauntingiz yo'qmi? <a onclick="toggleAuthForm()">Ro'yxatdan o'tish</a>
+        </div>
+      </div>
+
+      <!-- SIGN UP FORM -->
+      <div id="signUpForm" style="display: none;">
+        <div class="auth-header">
+          <h2>✨ Ro'yxatdan o'tish</h2>
+          <p>Yangi akkaunt yaratish</p>
+        </div>
+
+        <div class="form-group">
+          <label>👤 To'liq Ism</label>
+          <input type="text" id="nameSignUp" placeholder="Sizning ismingiz">
+          <div class="error-message" id="nameSignUpError"></div>
+        </div>
+
+        <div class="form-group">
+          <label>📧 Email</label>
+          <input type="email" id="emailSignUp" placeholder="your@email.com">
+          <div class="error-message" id="emailSignUpError"></div>
+        </div>
+
+        <div class="form-group password-toggle">
+          <label>🔒 Parol</label>
+          <input type="password" id="passwordSignUp" placeholder="Kuchli parol yarating">
+          <button type="button" class="toggle-btn" onclick="togglePassword('passwordSignUp')">
+            <i class="fas fa-eye"></i>
+          </button>
+          <div class="error-message" id="passwordSignUpError"></div>
+        </div>
+
+        <div class="form-group password-toggle">
+          <label>🔒 Parolni Qayta Yozing</label>
+          <input type="password" id="passwordSignUp2" placeholder="Parolni tasdiqlang">
+          <button type="button" class="toggle-btn" onclick="togglePassword('passwordSignUp2')">
+            <i class="fas fa-eye"></i>
+          </button>
+          <div class="error-message" id="passwordSignUp2Error"></div>
+        </div>
+
+        <button class="btn-auth" onclick="handleSignUp()">Ro'yxatdan o'tish</button>
+
+        <div class="toggle-auth">
+          Allaqachon akkauntingiz bormi? <a onclick="toggleAuthForm()">Kirish</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-container">
+    <div class="left-content">
+      <h1>Neurox AI</h1>
+      <p>Sizning zamonaviy trening yordamchingiz – har doim siz bilan, har qanday savolingizga tez va aniq javob berishga tayyor. Matalyotli natijalar, tez ishlash va shaxsiylashtirilgan tavsiyalar.</p>
+      
+      <div class="buttons-group">
+        <button class="btn-primary" onclick="openAuthModal()">🚀 Boshlash</button>
+        <button class="btn-secondary" onclick="scrollToFeatures()">📚 Xususiyatlari</button>
+      </div>
+    </div>
+
+    <div class="right-content">
+      <div class="features-card">
+        <div  style="margin-bottom: 0;" class="feature-icon"><img src="img/image copy 3.png" alt=""></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES SECTION -->
+  <div class="features-section" id="features">
+    <div class="section-title">
+      <h2>Nima Bizni Alohida Qiladi?</h2>
+      <p>Eng yaxshi xususiyatlar faqat siz uchun</p>
+    </div>
+    
+    <div class="features-grid">
+      <div class="feature-item">
+        <div class="feature-item-icon"><img style="width: 200px;"  src="img/image copy.png" alt=""></div>
+        <h3>24/7 Yordam</h3>
+        <p>Kun bo'yi, dam olish kunlari ham – siz bilan hamisha</p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-item-icon"><img style="width: 200px;" src="img/imagse.png" alt=""></div>
+        <h3>O'zbek Tilida</h3>
+        <p>Til to'sig'i? Yo'q! O'zbek tilida so'zlashing</p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-item-icon">🔐</div>
+        <h3>Xavfsiz</h3>
+        <p>Sizning ma'lumotingiz to'liq himoyalangan va maxfiy</p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-item-icon">🎯</div>
+        <h3>Aniq Javoblar</h3>
+        <p>Istalgan savolingizga eng to'liq va foydali javob</p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-item-icon">📚</div>
+        <h3>Bilim Markazi</h3>
+        <p>Tarix, geografiya, matematik, kod va boshqalar</p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-item-icon">💡</div>
+        <h3>Yaratuvchi</h3>
+        <p>Humoyun Miraliy Kozimovich tomonidan yaratilib takomillashtirilgan</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>&copy; 2025 Humoyun Miraliy Kozimovich. Barcha huquqlar himoyalangan.</p>
+  </footer>
+
+  <script>
+    function openAuthModal() {
+      document.getElementById('authModal').classList.add('active');
+      clearAllErrors();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('active');
+      clearAllErrors();
+      document.getElementById('emailSignIn').value = '';
+      document.getElementById('passwordSignIn').value = '';
+    }
+
+    function toggleAuthForm() {
+      const signIn = document.getElementById('signInForm');
+      const signUp = document.getElementById('signUpForm');
+      clearAllErrors();
+      signIn.style.display = signIn.style.display === 'none' ? 'block' : 'none';
+      signUp.style.display = signUp.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function togglePassword(fieldId) {
+      const field = document.getElementById(fieldId);
+      const icon = event.target.tagName === 'I' ? event.target : event.target.querySelector('i');
+      
+      if (field.type === 'password') {
+        field.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        field.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    function clearAllErrors() {
+      document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+    }
+
+    function showError(elementId, message) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.textContent = '❌ ' + message;
+      }
+    }
+
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function handleSignIn() {
+      clearAllErrors();
+      const email = document.getElementById('emailSignIn').value.trim();
+      const password = document.getElementById('passwordSignIn').value;
+
+      let hasError = false;
+
+      if (!email) {
+        showError('emailSignInError', 'Email kiriting');
+        hasError = true;
+      } else if (!isValidEmail(email)) {
+        showError('emailSignInError', 'Emailni to\'g\'ri kiriting');
+        hasError = true;
+      }
+
+      if (!password) {
+        showError('passwordSignInError', 'Parol kiriting');
+        hasError = true;
+      } else if (password.length < 6) {
+        showError('passwordSignInError', 'Parol kamida 6 belgidan iborat bo\'lishi kerak');
+        hasError = true;
+      }
+
+      if (!hasError) {
+        window.location.href = 'chat.html';
+      }
+    }
+
+    function handleSignUp() {
+      clearAllErrors();
+      const name = document.getElementById('nameSignUp').value.trim();
+      const email = document.getElementById('emailSignUp').value.trim();
+      const password = document.getElementById('passwordSignUp').value;
+      const password2 = document.getElementById('passwordSignUp2').value;
+
+      let hasError = false;
+
+      if (!name) {
+        showError('nameSignUpError', 'Ismingizni kiriting');
+        hasError = true;
+      } else if (name.length < 3) {
+        showError('nameSignUpError', 'Ism kamida 3 belgidan iborat bo\'lishi kerak');
+        hasError = true;
+      }
+
+      if (!email) {
+        showError('emailSignUpError', 'Email kiriting');
+        hasError = true;
+      } else if (!isValidEmail(email)) {
+        showError('emailSignUpError', 'Emailni to\'g\'ri kiriting');
+        hasError = true;
+      }
+
+      if (!password) {
+        showError('passwordSignUpError', 'Parol kiriting');
+        hasError = true;
+      } else if (password.length < 6) {
+        showError('passwordSignUpError', 'Parol kamida 6 belgidan iborat bo\'lishi kerak');
+        hasError = true;
+      }
+
+      if (!password2) {
+        showError('passwordSignUp2Error', 'Parolni qayta yozing');
+        hasError = true;
+      } else if (password !== password2) {
+        showError('passwordSignUp2Error', 'Parollar mos kelmadi');
+        hasError = true;
+      }
+
+      if (!hasError) {
+        alert('✅ Ro\'yxatdan o\'ttingiz! Endi kirish qiling.');
+        toggleAuthForm();
+        document.getElementById('emailSignIn').value = email;
+        document.getElementById('passwordSignIn').value = '';
+      }
+    }
+
+    function scrollToFeatures() {
+      document.getElementById('features').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('authModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeAuthModal();
+      }
+    });
+    
+  </script>
+
+</body>
+</html>
